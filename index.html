@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f2a1c">
+<title>El arbolito de la familia Vázquez González</title>
+<meta name="description" content="Un arbolito de Navidad con regalos de la familia Vázquez González.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="El arbolito de la familia Vázquez González 🎄">
+<meta property="og:description" content="Deja un regalo bajo el arbolito. Se abre el 24 de diciembre.">
+<!-- Absolute URL: WhatsApp does not resolve relative og:image paths -->
+<meta property="og:image" content="https://andrwvaz2.github.io/arbolito-b0a17d8d43/og.png">
+<meta property="og:url" content="https://andrwvaz2.github.io/arbolito-b0a17d8d43/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Arbolito de Navidad decorado con luces y regalos">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="Arbolito de Navidad en 3D. Arrastra para girar, pellizca para acercar."></canvas>
+
+<header>
+  <p id="saludo" hidden></p>
+  <h1>El arbolito de la familia Vázquez González</h1>
+</header>
+<button id="mute" class="icon" type="button" aria-label="Silenciar música">🔔</button>
+<p id="demo" hidden>Modo demo</p>
+<p id="hint">Toca un regalo para abrirlo</p>
+<button id="dejar" class="main" type="button">🎁 Dejar un regalo</button>
+<p id="toast" role="status"></p>
+
+<dialog id="regalo">
+  <form method="dialog">
+    <h2 id="r-titulo"></h2>
+    <p id="r-de"></p>
+    <p id="r-texto"></p>
+    <button class="main">Cerrar</button>
+  </form>
+</dialog>
+
+<dialog id="foto">
+  <form method="dialog">
+    <img src="foto-familia.jpg" alt="Foto de la familia Vázquez González">
+    <p>Familia Vázquez González</p>
+    <button class="main">Cerrar</button>
+  </form>
+</dialog>
+
+<dialog id="nuevo">
+  <form id="form">
+    <h2>Dejar un regalo</h2>
+    <label>Tu nombre
+      <input name="nombre" required maxlength="30" autocomplete="given-name">
+    </label>
+    <label>Mensaje
+      <textarea name="texto" required maxlength="500" rows="4" placeholder="Escribe tu mensaje de Navidad…"></textarea>
+    </label>
+    <fieldset>
+      <legend>Color de la caja</legend>
+      <div id="colores"></div>
+    </fieldset>
+    <p id="f-error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="cancelar" class="sec">Cancelar</button>
+      <button class="main" id="enviar">Dejar regalo</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><p style="position:fixed;top:50%;width:100%;text-align:center;color:#fff">Necesitas JavaScript para ver el arbolito.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
