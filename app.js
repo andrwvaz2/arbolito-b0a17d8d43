@@ -82,12 +82,18 @@ function demoStore() {
 let muted = localStorage.getItem('mute') === '1';
 const music = new Audio('musica.mp3');
 music.loop = true; music.volume = .5; music.muted = muted;
-const startAudio = () => music.play().catch(() => {});
-addEventListener('pointerdown', startAudio, { once: true, capture: true });
-document.addEventListener('visibilitychange', () => { // no background playback
-  if (document.hidden) music.pause(); else if (!music.paused || music.dataset.started) startAudio();
+music.preload = 'auto';
+// Android Chrome does not count a touch `pointerdown` as a user gesture (pointerup/touchend/click do),
+// so listen to all of them and keep retrying until the 'playing' event actually fires.
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+const startAudio = () => { if (music.paused) music.play().catch(() => {}); };
+GESTURES.forEach((e) => addEventListener(e, startAudio, true));
+music.addEventListener('playing', () => GESTURES.forEach((e) => removeEventListener(e, startAudio, true)), { once: true });
+let wasPlaying = false; // pause in background; resume only if it was really playing before
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { wasPlaying = !music.paused; music.pause(); }
+  else if (wasPlaying) { wasPlaying = false; music.play().catch(() => {}); }
 });
-music.addEventListener('play', () => { music.dataset.started = 1; });
 const muteBtn = $('mute');
 function paintMute() {
   muteBtn.textContent = muted ? '🔕' : '🔔';
