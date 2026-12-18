@@ -42,17 +42,17 @@ async function makeStore() {
           .sort((a, b) => a.t - b.t));
       }, onErr);
     },
-    async add({ nombre, color, texto }) {
+    async add({ nombre, color, texto, foto }) {
       const ref = fs.doc(fs.collection(db, 'regalos')); // same id in both collections
       const b = fs.writeBatch(db);
       b.set(ref, { nombre, color, fecha: fs.serverTimestamp() });
-      b.set(fs.doc(db, 'mensajes', ref.id), { texto });
+      b.set(fs.doc(db, 'mensajes', ref.id), foto ? { texto, foto } : { texto });
       await b.commit();
     },
     async texto(id) {
       try {
         const s = await fs.getDoc(fs.doc(db, 'mensajes', id));
-        return s.exists() ? s.data().texto : '';
+        return s.exists() ? { texto: s.data().texto, foto: s.data().foto } : {};
       } catch (e) {
         if (e.code === 'permission-denied') throw 'locked';
         throw e;
@@ -74,7 +74,7 @@ function demoStore() {
     demo: true,
     subscribe(f) { cb = f; f(list); },
     async add(g) { list = [...list, { ...g, id: 'demo' + list.length, t: list.length }]; cb(list); },
-    async texto(id) { return list.find((g) => g.id === id).texto; },
+    async texto(id) { const g = list.find((x) => x.id === id); return { texto: g.texto, foto: g.foto }; },
   };
 }
 
@@ -303,8 +303,11 @@ function anim(dur, fn, done) { anims.push({ t0: performance.now(), dur, fn, done
 /* ---------- open a gift ---------- */
 let store, busy = false;
 const dlg = $('regalo');
-function showMsg(titulo, de, texto) {
+function showMsg(titulo, de, texto, foto) {
   $('r-titulo').textContent = titulo; $('r-de').textContent = de; $('r-texto').textContent = texto;
+  const img = $('r-foto'); // only ever our own jpeg data URL: the doc is untrusted input
+  img.hidden = !(typeof foto === 'string' && foto.startsWith('data:image/jpeg;base64,'));
+  img.src = img.hidden ? '' : foto;
   dlg.showModal();
 }
 async function openGift(grp) {
@@ -316,9 +319,9 @@ async function openGift(grp) {
   }
   busy = true;
   try {
-    const texto = await store.texto(id);
+    const { texto, foto } = await store.texto(id);
     anim(700, (e) => { lid.rotation.x = -ease(e) * 1.9; lid.position.y = grp.userData.size * .8 + Math.sin(e * Math.PI) * .15; }, () => {
-      showMsg('🎄 ¡Feliz Navidad!', de, texto || '(Sin mensaje)');
+      showMsg('🎄 ¡Feliz Navidad!', de, texto || '(Sin mensaje)', foto);
     });
   } catch (e) {
     showMsg('🎁 Todavía no', de, e === 'locked' ? 'Este regalo todavía no se abre.' : 'No se pudo abrir el regalo. Intenta de nuevo.');
@@ -347,18 +350,50 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 const form = $('form'), nuevo = $('nuevo');
 $('colores').innerHTML = Object.entries(COLORES).map(([k, hex], i) =>
   `<label><input type="radio" name="color" value="${k}" ${i ? '' : 'checked'} aria-label="${k}"><span style="background:${hex}"></span></label>`).join('');
+const fotoIn = $('foto-in'), prev = $('foto-prev');
+let fotoData = '';
+const FOTO_MAX = 600000; // chars of base64; the Firestore rules allow 700k, the doc stays far below 1MB
+function quitarFoto() { fotoData = ''; fotoIn.value = ''; prev.hidden = true; }
+async function comprimir(file) { // longest side <= 800px, JPEG q.7; shrinks further if still over the cap
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } // honours EXIF rotation
+  catch { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+  const w = src.width, h = src.height, c = document.createElement('canvas'), x = c.getContext('2d');
+  for (let scale = 1, q = .7; scale > .3; scale *= .8, q = Math.max(.4, q - .1)) {
+    const k = Math.min(1, 800 / Math.max(w, h)) * scale;
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); // PNG transparency -> white, not black
+    x.drawImage(src, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', q);
+    if (url.length <= FOTO_MAX) return url;
+  }
+  throw new Error('foto demasiado grande');
+}
+fotoIn.onchange = async () => {
+  const file = fotoIn.files[0], btn = $('enviar');
+  fotoData = ''; prev.hidden = true; $('f-error').textContent = '';
+  if (!file) return;
+  btn.disabled = true;
+  try { fotoData = await comprimir(file); prev.querySelector('img').src = fotoData; prev.hidden = false; }
+  catch { quitarFoto(); $('f-error').textContent = 'No se pudo usar esa foto. Prueba con otra.'; }
+  btn.disabled = false;
+};
+$('foto-quitar').onclick = quitarFoto;
 $('dejar').onclick = () => { $('f-error').textContent = ''; nuevo.showModal(); };
 $('cancelar').onclick = () => nuevo.close();
+$('gracias-x').onclick = () => $('gracias').close();
 form.onsubmit = async (e) => {
   e.preventDefault();
   const f = new FormData(form), btn = $('enviar');
   const g = { nombre: f.get('nombre').trim().slice(0, 30), texto: f.get('texto').trim().slice(0, 500), color: f.get('color') };
+  if (fotoData) g.foto = fotoData;
   if (!g.nombre || !g.texto) return;
   btn.disabled = true; btn.textContent = 'Guardando…';
   try {
     await store.add(g);
-    nuevo.close(); form.reset();
-    toast('¡Tu regalo ya está bajo el arbolito! 🎁');
+    nuevo.close(); form.reset(); quitarFoto();
+    $('tarjeta').href = 'https://andrwvaz2.github.io/navidad-be7f8fa422/?para=' + encodeURIComponent(g.nombre);
+    $('gracias').showModal();
   } catch (err) {
     console.error(err);
     $('f-error').textContent = 'No se pudo guardar el regalo. Revisa tu conexión e intenta de nuevo.';

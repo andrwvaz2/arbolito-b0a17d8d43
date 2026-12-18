@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="Arbolito de Navidad decorado con luces y regalos">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}
 </script>
@@ -42,6 +42,7 @@
   <form method="dialog">
     <h2 id="r-titulo"></h2>
     <p id="r-de"></p>
+    <img id="r-foto" alt="Foto del regalo" hidden>
     <p id="r-texto"></p>
     <button class="main">Cerrar</button>
   </form>
@@ -55,6 +56,13 @@
   </form>
 </dialog>
 
+<dialog id="gracias">
+  <h2>¡Gracias por tu regalo! 🎄</h2>
+  <p>Ya está bajo el arbolito. Se abre el 24 de diciembre.</p>
+  <a id="tarjeta" class="main" href="#" target="_blank" rel="noopener">Tenemos una tarjeta para ti</a>
+  <button type="button" id="gracias-x" class="sec">Cerrar</button>
+</dialog>
+
 <dialog id="nuevo">
   <form id="form">
     <h2>Dejar un regalo</h2>
@@ -64,6 +72,13 @@
     <label>Mensaje
       <textarea name="texto" required maxlength="500" rows="4" placeholder="Escribe tu mensaje de Navidad…"></textarea>
     </label>
+    <label>Foto (opcional)
+      <input type="file" id="foto-in" accept="image/*">
+    </label>
+    <div id="foto-prev" hidden>
+      <img alt="Vista previa de tu foto">
+      <button type="button" id="foto-quitar" class="sec">Quitar foto</button>
+    </div>
     <fieldset>
       <legend>Color de la caja</legend>
       <div id="colores"></div>
@@ -77,6 +92,6 @@
 </dialog>
 
 <noscript><p style="position:fixed;top:50%;width:100%;text-align:center;color:#fff">Necesitas JavaScript para ver el arbolito.</p></noscript>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
